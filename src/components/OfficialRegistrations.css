@@ -319,33 +319,6 @@
   line-height: 1.5;
 }
 
-.reg-modal-pdf {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  align-self: flex-start;
-  margin-top: 4px;
-  padding: 10px 14px;
-  border: 1px solid var(--ab-line);
-  border-radius: 999px;
-  color: var(--ab-ink);
-  font-family: var(--font-body, 'DM Sans', sans-serif);
-  font-size: 0.8rem;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.reg-modal-pdf:hover {
-  border-color: var(--ab-green);
-  color: var(--ab-green);
-}
-
-.reg-modal-pdf:focus-visible {
-  outline: 3px solid var(--ab-ring);
-  outline-offset: 2px;
-}
-
 /* ============================================================
    RESPONSIVE
    ============================================================ */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
-import { ArrowUpRight, ExternalLink, X } from 'lucide-react'
+import { ArrowUpRight, X } from 'lucide-react'
 import BundledImage from './shared/BundledImage'
 import { COMPANY_REGISTRATIONS, type CompanyRegistration } from '../data/companyRegistrations'
 import './OfficialRegistrations.css'
@@ -131,14 +131,6 @@ function CertificateDialog({
                     <li key={detail}>{detail}</li>
                   ))}
                 </ul>
-                <a
-                  className="reg-modal-pdf"
-                  href={registration.certificate.pdfSrc}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open PDF <ExternalLink size={14} aria-hidden="true" />
-                </a>
               </aside>
             </div>
           </motion.div>

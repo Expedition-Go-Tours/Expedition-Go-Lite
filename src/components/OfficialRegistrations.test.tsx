@@ -61,8 +61,7 @@ describe('OfficialRegistrations', () => {
       }),
     ).toBeInTheDocument()
     expect(within(dialog).getByText('Taxpayer Identification Number (TIN): C0062656392')).toBeInTheDocument()
-    const pdfLink = within(dialog).getByRole('link', { name: /Open PDF/ })
-    expect(pdfLink).toHaveAttribute('href', '/certificates/gra-certificate-of-registration.pdf')
+    expect(within(dialog).queryByRole('link', { name: /Open PDF/ })).toBeNull()
     expect(
       within(dialog).getByAltText(
         'Ghana Revenue Authority Certificate of Registration for Expedition-Go Tours Ltd',
