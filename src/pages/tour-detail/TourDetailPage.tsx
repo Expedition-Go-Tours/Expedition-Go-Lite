@@ -67,6 +67,7 @@ import DetailsSection, {
   buildKnowBeforeContent,
 } from './DetailsSection'
 import TourItineraryPreview from './TourItineraryPreview'
+import { downloadItineraryPdf } from './itineraryPdf'
 import ReviewsSection from './ReviewsSection'
 import SupplierSection from './SupplierSection'
 
@@ -172,6 +173,7 @@ export default function TourDetailPage() {
   // Set once the Reviews panel is close to the viewport, so the page can
   // preload the scraped rows before the reader arrives at that section.
   const [reviewsInView, setReviewsInView] = useState(false)
+  const [isDownloadingItinerary, setIsDownloadingItinerary] = useState(false)
 
   const { data: tour, isLoading, isError, isFetching } = useExpeditionTour(tourId)
   const { data: reviewsData } = useExpeditionTourReviews(tourId, 1, 10, tour?.id)
@@ -584,6 +586,27 @@ export default function TourDetailPage() {
   const localTourReviews = tour?.reviewCount || 0
   const selectedTourRating = combinedTourStats.rating
   const selectedTourReviews = combinedTourStats.reviewCount
+
+  // The PDF is generated entirely in the browser (jsPDF + fonts are fetched
+  // on demand by the generator). Combined rating/count match what the page
+  // header shows, just like the live Travio Ghana implementation.
+  const handleDownloadItinerary = useCallback(async () => {
+    if (!tour || isDownloadingItinerary) return
+    setIsDownloadingItinerary(true)
+    try {
+      await downloadItineraryPdf(tour, {
+        rating: selectedTourRating,
+        reviewCount: selectedTourReviews,
+      })
+    } catch (error) {
+      console.error('Failed to generate itinerary PDF', error)
+      toast.error(t('tourDetail.itineraryDownloadError', {
+        defaultValue: 'We could not generate the itinerary PDF. Please try again.',
+      }))
+    } finally {
+      setIsDownloadingItinerary(false)
+    }
+  }, [tour, isDownloadingItinerary, t, selectedTourRating, selectedTourReviews])
   const operatorProof = useMemo(
     () =>
       selectOperatorProof(
@@ -1464,6 +1487,8 @@ export default function TourDetailPage() {
                       accommodationIncluded={tour.accommodationIncluded}
                       meals={tour.meals}
                       dayLogistics={tour.dayLogistics}
+                      onDownload={handleDownloadItinerary}
+                      downloading={isDownloadingItinerary}
                     />
 
                     <OverviewSection

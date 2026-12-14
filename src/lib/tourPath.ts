@@ -27,6 +27,18 @@ export const TOUR_SITE = (import.meta.env.VITE_TOUR_DETAIL_SITE || 'https://www.
   '',
 )
 
+/**
+ * Host serving this storefront's own pages and generated documents.
+ *
+ * The downloadable itinerary PDF is produced on this site, so its booking
+ * link stays here rather than handing off to Travio Ghana. Interactive tour
+ * cards still use `tourHref()` below.
+ */
+export const STOREFRONT_SITE = (import.meta.env.VITE_SITE_URL || 'https://www.expeditiongotours.com').replace(
+  /\/+$/,
+  '',
+)
+
 const seg = (value: string) => encodeURIComponent(value)
 
 /** This app's own route for a tour. Internal only — never put it in an href. */
@@ -50,6 +62,11 @@ export function tourPath(id?: string | null, slug?: string | null): string {
  */
 export function tourHref(id?: string | null, slug?: string | null): string {
   return `${TOUR_SITE}${tourPath(id, slug)}`
+}
+
+/** Absolute URL for a tour on this storefront (for generated documents). */
+export function storefrontTourUrl(id?: string | null, slug?: string | null): string {
+  return `${STOREFRONT_SITE}${tourPath(id, slug)}`
 }
 
 /**

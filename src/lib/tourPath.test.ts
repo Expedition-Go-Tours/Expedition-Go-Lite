@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tourPath, bookingPath } from './tourPath'
+import { tourPath, bookingPath, storefrontTourUrl } from './tourPath'
 
 describe('tourPath', () => {
   it('builds the canonical id + slug form', () => {
@@ -17,6 +17,18 @@ describe('tourPath', () => {
 
   it('encodes both segments', () => {
     expect(tourPath('a b', 'c/d')).toBe('/tour/a%20b/c%2Fd')
+  })
+})
+
+describe('storefrontTourUrl', () => {
+  it('builds an absolute URL on this storefront', () => {
+    expect(storefrontTourUrl('tour-1', 'cape-coast-tour'))
+      .toBe('https://www.expeditiongotours.com/tour/tour-1/cape-coast-tour')
+  })
+
+  it('falls back to the slug when the id is unknown', () => {
+    expect(storefrontTourUrl(undefined, 'cape-coast-tour'))
+      .toBe('https://www.expeditiongotours.com/tour/cape-coast-tour')
   })
 })
 
