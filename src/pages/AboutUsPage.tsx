@@ -18,6 +18,7 @@ import {
 import Footer from '../components/Footer'
 import SEO, { buildBreadcrumbSchema, buildOrganizationSchema } from '../components/SEO'
 import PartnersSection from '../components/PartnersSection'
+import OfficialRegistrations from '../components/OfficialRegistrations'
 import DeferredMap from '../components/support/DeferredMap'
 import BundledImage from '../components/shared/BundledImage'
 import { OFFICE_DIRECTIONS_URL, OFFICE_MAP_EMBED, SUPPORT_EMAIL } from '../lib/support'
@@ -332,7 +333,12 @@ export default function AboutUsPage() {
         </motion.section>
 
         {/* ================================================================
-            4. CATEGORIES — dark full-bleed section
+            4. OFFICIAL REGISTRATIONS — editorial trust strip
+            ================================================================ */}
+        <OfficialRegistrations />
+
+        {/* ================================================================
+            5. CATEGORIES — dark full-bleed section
             ================================================================ */}
         <section className="about-categories" aria-label="What travellers can discover">
           <motion.div
