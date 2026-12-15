@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T21:02:18.426Z",
+  "generatedAt": "2026-12-15T00:29:25.998Z",
   "stats": {
     "totalReviews": 1204,
     "averageRating": 4.9,
@@ -144,7 +144,7 @@
       "tourTitle": "From Accra: The Cape Coast Day Tour Guided Experience",
       "tourUrl": "https://www.getyourguide.com/accra-l506/from-accra-the-cape-coast-day-tour-guided-experience-t834942/",
       "rating": 4.6,
-      "reviewCount": 233,
+      "reviewCount": 234,
       "distribution": null,
       "mappedTourTitle": "Cape Coast Castle, Elmina Castle & Kakum National Park Tour"
     },
@@ -154,7 +154,7 @@
       "tourTitle": "Accra Guided City Tour Experience",
       "tourUrl": "https://www.getyourguide.com/accra-l506/accra-guided-city-tour-experience-t839108/",
       "rating": 4.6,
-      "reviewCount": 184,
+      "reviewCount": 185,
       "distribution": null,
       "mappedTourTitle": "Accra Guided City Tour: Cultural and Historical Experience"
     },
@@ -183,8 +183,8 @@
       "source": "GETYOURGUIDE",
       "tourTitle": "Kotoka Domestic Airport Transfer with Mini Accra City Tour",
       "tourUrl": "https://www.getyourguide.com/accra-l506/kotoka-domestic-airport-transfer-with-mini-accra-city-tour-t1243777/",
-      "rating": null,
-      "reviewCount": null,
+      "rating": 3.8,
+      "reviewCount": 3,
       "distribution": null
     },
     {
