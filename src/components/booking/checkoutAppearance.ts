@@ -1,22 +1,11 @@
-import type { StripeElementsOptionsClientSecret } from '@stripe/stripe-js'
+import type { StripeElementsOptionsClientSecret, StripeElementsOptionsMode } from '@stripe/stripe-js'
 
-/**
- * Single source of truth for the Stripe Payment Element appearance. Values
- * mirror the storefront design tokens (bookingTheme.css / index.css) so the
- * Stripe iframe feels native to the checkout page instead of like a demo.
- */
-export function checkoutElementsOptions(
-  clientSecret: string,
-  customerSessionClientSecret?: string,
-): StripeElementsOptionsClientSecret {
+function appearanceConfig() {
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   return {
-    clientSecret,
-    // Required for the Payment Element to list the customer's saved cards.
-    ...(customerSessionClientSecret ? { customerSessionClientSecret } : {}),
     appearance: {
-      theme: 'stripe',
-      labels: 'floating',
+      theme: 'stripe' as const,
+      labels: 'floating' as const,
       variables: {
         colorPrimary: '#16a34a',
         colorPrimaryText: '#ffffff',
@@ -41,5 +30,42 @@ export function checkoutElementsOptions(
     // Fonts are served from our own origin (copied to /public/fonts) so the
     // Payment Element iframe can load the brand typefaces.
     fonts: [{ cssSrc: `${origin}/fonts/checkout-fonts.css` }],
+  }
+}
+
+/**
+ * Single source of truth for the Stripe Payment Element appearance. Values
+ * mirror the storefront design tokens (bookingTheme.css / index.css) so the
+ * Stripe iframe feels native to the checkout page instead of like a demo.
+ */
+export function checkoutElementsOptions(
+  clientSecret: string,
+  customerSessionClientSecret?: string,
+): StripeElementsOptionsClientSecret {
+  return {
+    clientSecret,
+    // Required for the Payment Element to list the customer's saved cards.
+    ...(customerSessionClientSecret ? { customerSessionClientSecret } : {}),
+    ...appearanceConfig(),
+  }
+}
+
+/**
+ * Deferred Payment Element options (combo checkout): mount the element with
+ * only the amount + currency, and create the PaymentIntent client secret only
+ * when the traveller actually submits payment. This avoids creating a payment
+ * intent just by opening the checkout page.
+ */
+export function checkoutPaymentModeOptions(
+  amount: number,
+  currency: string,
+  setupFutureUsage?: 'off_session' | 'on_session',
+): StripeElementsOptionsMode {
+  return {
+    mode: 'payment',
+    amount,
+    currency,
+    ...(setupFutureUsage ? { setupFutureUsage } : {}),
+    ...appearanceConfig(),
   }
 }

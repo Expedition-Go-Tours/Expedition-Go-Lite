@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { bookingPath } from '../../lib/tourPath'
@@ -24,6 +24,12 @@ import { shouldIdlePrefetch } from '../../lib/perfProfile'
 import { fetchWithAuth } from '../../lib/api'
 import { buildPromoValidationPayload, isValidPromoCodeFormat, normalizePromoCode, PROMO_CODE_MIN_LENGTH } from '../../lib/promo'
 import { useQueryClient } from '@tanstack/react-query'
+import {
+  getHeroStandardPrice,
+  isDefaultSaleActive,
+  isHeroTourId,
+} from '../../lib/decemberDeals'
+import { BookingSanta, FestiveDots } from './FestiveBookingDecor'
 import './BookingWidget.css'
 
 // Loaded only when the booking transition actually plays (after Book Now) —
@@ -54,12 +60,18 @@ interface BookingWidgetProps {
   onSelectedDateChange?: (date: Date | null) => void
 }
 
+interface SuperSaleRewardInfo {
+  discount?: number | null
+  discountPercent?: number | null
+}
+
 interface PricingResult {
   currency?: string
   subtotal: number
   fees: number
   discounts: number
   total: number
+  superSaleReward?: SuperSaleRewardInfo | null
 }
 
 /** Validated promo code result from POST /tours/offers/validate-promo. */
@@ -130,11 +142,41 @@ function preloadCheckoutMap(tour: TourDetailData): void {
   void preloadMapEngine({ center, zoom: center ? 12 : 11 })
 }
 
-export default function BookingWidget({ tour, getAvailability: propGetAvailability, getDayInfo, availabilityLoading, onMonthChange, onSelectedDateChange }: BookingWidgetProps) {
+export default function BookingWidget({ tour: rawTour, getAvailability: propGetAvailability, getDayInfo, availabilityLoading, onMonthChange, onSelectedDateChange }: BookingWidgetProps) {
   const { t } = useTranslation()
   const { currency, convertPrice } = useCurrency()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+
+  // December Deals hero tours booked on their own use their standard adult
+  // price and drop December Sale offers; the combo price is only for combos.
+  const heroStandardPrice = getHeroStandardPrice(rawTour.id)
+  const tour = useMemo<TourDetailData>(() => {
+    if (heroStandardPrice == null) return rawTour
+    return {
+      ...rawTour,
+      price: heroStandardPrice,
+      startingPrice: heroStandardPrice,
+      uniformPrice:
+        rawTour.pricingApproach === 'sameForEveryone' ? heroStandardPrice : rawTour.uniformPrice,
+      travelerPricing: Array.isArray(rawTour.travelerPricing)
+        ? rawTour.travelerPricing.map((group) =>
+            /adult/i.test(group.label)
+              ? {
+                  ...group,
+                  price: heroStandardPrice,
+                  tiers: group.tiers?.map((tier) => ({
+                    ...tier,
+                    pricePerPerson: heroStandardPrice,
+                  })),
+                }
+              : group,
+          )
+        : rawTour.travelerPricing,
+      specialOffers: undefined,
+    }
+  }, [rawTour, heroStandardPrice])
+  const festiveHero = isHeroTourId(rawTour.id) && isDefaultSaleActive()
   const [showGuestSelector, setShowGuestSelector] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
@@ -262,6 +304,7 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
           fees: Number(data.pricing.fees) || 0,
           discounts: Number(data.pricing.discounts) || 0,
           total: Number(data.pricing.total) || 0,
+          superSaleReward: data.pricing.superSaleReward || null,
         })
         // Remember exactly what this quote was for, so the summary only shows
         // server figures while they still match the current selection.
@@ -763,6 +806,10 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   const displayTotal = quoteMatchesSelection && pricingResult ? pricingResult.total : clientSubtotal
   // Server-side offer/promo figures only apply alongside a matching quote.
   const savedAmount = quoteMatchesSelection && pricingResult ? pricingResult.discounts : 0
+  const superSaleReward =
+    quoteMatchesSelection && pricingResult ? pricingResult.superSaleReward : null
+  const superSaleRewardAmount = Number(superSaleReward?.discount) || 0
+  const regularDiscountAmount = Math.max(0, savedAmount - superSaleRewardAmount)
   const subtotalAmount = quoteMatchesSelection && pricingResult ? pricingResult.subtotal : clientSubtotal
 
   // Keep the previously displayed live total so the headline can strike it
@@ -852,8 +899,9 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
   }
 
   return (
-    <div className="booking-widget-desktop">
+    <div className={`booking-widget-desktop${festiveHero ? ' booking-widget-desktop--festive' : ''}`}>
       <div className="booking-widget-card">
+        {festiveHero && <FestiveDots />}
           <div className="booking-price-section">
           {/* Raised only while the tour carries a live supplier offer. */}
           {hasSpecialOffer && (
@@ -1325,14 +1373,22 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
                     <span>{t('booking.subtotal', 'Subtotal')}</span>
                     <span className="booking-savings-strike">{formatMoney(subtotalAmount)}</span>
                   </div>
-                  <div className="booking-savings-row booking-savings-discount">
-                    <span>
-                      {promoApplied && appliedPromo
-                        ? t('booking.promoDiscountNamed', 'Promo discount ({{name}})', { name: appliedPromo.name })
-                        : t('booking.specialOfferApplied', 'Special offer applied')}
-                    </span>
-                    <span className="booking-savings-amount">-{formatMoney(savedAmount)}</span>
-                  </div>
+                  {regularDiscountAmount > 0 && (
+                    <div className="booking-savings-row booking-savings-discount">
+                      <span>
+                        {promoApplied && appliedPromo
+                          ? t('booking.promoDiscountNamed', 'Promo discount ({{name}})', { name: appliedPromo.name })
+                          : t('booking.specialOfferApplied', 'Special offer applied')}
+                      </span>
+                      <span className="booking-savings-amount">-{formatMoney(regularDiscountAmount)}</span>
+                    </div>
+                  )}
+                  {superSaleRewardAmount > 0 && (
+                    <div className="booking-savings-row booking-savings-discount">
+                      <span>Super Sale reward ({superSaleReward?.discountPercent ?? 3}%)</span>
+                      <span className="booking-savings-amount">-{formatMoney(superSaleRewardAmount)}</span>
+                    </div>
+                  )}
                 </div>
               )}
               <div className="booking-total">
@@ -1474,6 +1530,8 @@ export default function BookingWidget({ tour, getAvailability: propGetAvailabili
           )}
         </div>
       </div>
+
+      {festiveHero && <BookingSanta />}
 
       <AnimatePresence>
         {showTransition && (

@@ -10,6 +10,35 @@ export class ApiError extends Error {
 }
 
 /**
+ * Guest checkout token returned by combo checkout (and other guest flows).
+ * Stored in sessionStorage so it disappears with the tab, and attached to
+ * requests as `x-guest-token` alongside any signed-in Bearer token.
+ */
+const GUEST_TOKEN_KEY = 'travio_guest_token'
+
+export function setGuestToken(token: string | null | undefined): void {
+  try {
+    if (!token) return
+    sessionStorage.setItem(GUEST_TOKEN_KEY, token)
+  } catch {
+    /* ignore storage failures */
+  }
+}
+
+export function getGuestToken(): string | null {
+  try {
+    return sessionStorage.getItem(GUEST_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+function guestTokenHeaders(): Record<string, string> {
+  const token = getGuestToken()
+  return token ? { 'x-guest-token': token } : {}
+}
+
+/**
  * fetch() with the auth token attached, plus automatic session recovery:
  * if the request returns 401 while we sent a Bearer token, it refreshes the
  * access token once and retries before surfacing the error.
@@ -39,6 +68,7 @@ export async function fetchWithAuth(path: string, options: RequestInit = {}): Pr
         ...(hasBody && !isFormData ? { 'Content-Type': 'application/json' } : {}),
         Accept: 'application/json',
         ...(t ? { Authorization: `Bearer ${t}` } : {}),
+        ...guestTokenHeaders(),
         ...(options.headers as Record<string, string>),
       },
     })

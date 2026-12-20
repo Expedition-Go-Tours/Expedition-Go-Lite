@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { TourDetail, TravelerPricing, GroupSizeBand, PricingTier, ItineraryDay, DayLogisticsMap } from '../lib/tourTypes'
+import type { TourDetail, TourOption, TravelerPricing, GroupSizeBand, PricingTier, ItineraryDay, DayLogisticsMap } from '../lib/tourTypes'
 import { fetchWithAuth } from '../lib/api'
 import type { PickupAreaShape, PickupLocationShape } from '../lib/pickupZone'
 import { lowestAdultRetailPrice } from '../lib/startingPrice'
@@ -1633,6 +1633,34 @@ async function fetchRawTourBySlugOrId(idOrSlug: string, bypassCache = false): Pr
   return payload.data?.tour ?? payload.tour ?? payload ?? null
 }
 
+function mapTourOptions(source: any): TourOption[] {
+  if (!source || typeof source !== 'object') return []
+  const pc = parseJsonMaybe(source.productContent)
+  const rawOptions = Array.isArray(source.options)
+    ? source.options
+    : Array.isArray(pc?.options)
+      ? pc.options
+      : []
+  return (rawOptions as any[])
+    .filter((o) => o && typeof o === 'object')
+    .map((o) => ({
+      id: String(o.id ?? ''),
+      title: String(o.title ?? ''),
+      refCode: o.refCode || undefined,
+      isPrivate: !!o.isPrivate,
+      skipTheLine: o.skipTheLine || undefined,
+      description: o.description || null,
+      audioGuide: !!o.audioGuide,
+      infoBooklet: !!o.infoBooklet,
+      maxGroupSize: o.maxGroupSize != null ? o.maxGroupSize : null,
+      validityType: o.validityType || null,
+      validity: o.validity != null ? Number(o.validity) : null,
+      validityUnit: o.validityUnit || null,
+      fromPrice: o.fromPrice != null ? Number(o.fromPrice) : null,
+      currency: o.currency || undefined,
+    }))
+}
+
 function buildTourDetailFromRawTour(rawTour: any): TourDetailData {
   const pc = parseJsonMaybe(rawTour?.productContent)
   const bt = parseJsonMaybe(rawTour?.bookingAndTickets)
@@ -1718,24 +1746,7 @@ function buildTourDetailFromRawTour(rawTour: any): TourDetailData {
     minParticipants: extractParticipantsBound(rawTour, 'minParticipants'),
     maxParticipants: extractParticipantsBound(rawTour, 'maxParticipants'),
     specialOffers: mapSpecialOffers(rawTour),
-    options: Array.isArray(rawTour?.options)
-      ? (rawTour.options as any[]).map((o) => ({
-          id: String((o && o.id) ?? ''),
-          title: String((o && o.title) ?? ''),
-          refCode: (o && o.refCode) || undefined,
-          isPrivate: !!(o && o.isPrivate),
-          skipTheLine: (o && o.skipTheLine) || undefined,
-          description: (o && o.description) || null,
-          audioGuide: !!(o && o.audioGuide),
-          infoBooklet: !!(o && o.infoBooklet),
-          maxGroupSize: (o && o.maxGroupSize != null ? o.maxGroupSize : null),
-          validityType: (o && o.validityType) || null,
-          validity: o && o.validity != null ? Number(o.validity) : null,
-          validityUnit: (o && o.validityUnit) || null,
-          fromPrice: o && o.fromPrice != null ? Number(o.fromPrice) : null,
-          currency: (o && o.currency) || undefined,
-        }))
-      : [],
+    options: mapTourOptions(rawTour),
     defaultOptionId: rawTour?.defaultOptionId ?? null,
   }
 }
@@ -1814,6 +1825,8 @@ export function useExpeditionTour(slug: string | undefined) {
       let rawMeetingInfo: ReturnType<typeof extractMeetingInfo> | null = null
       let rawSchedule: AvailabilityScheduleInfo | null = null
       let rawSpecialOffers: SpecialOfferData[] | undefined
+      let rawOptions: TourOption[] = mapTourOptions(tour)
+      let rawDefaultOptionId: string | null = tour.defaultOptionId ?? null
 
       // Enrich from raw tour data to get excluded and other missing fields.
       // Reuse the raw record fetched in parallel when it matches this tour;
@@ -1835,6 +1848,9 @@ export function useExpeditionTour(slug: string | undefined) {
             rawMeetingInfo = extractMeetingInfo(rawTour)
             rawSchedule = extractAvailabilitySchedule(rawTour)
             rawSpecialOffers = mapSpecialOffers(rawTour)
+            const mappedOptions = mapTourOptions(rawTour)
+            if (mappedOptions.length > 0) rawOptions = mappedOptions
+            if (rawTour.defaultOptionId) rawDefaultOptionId = rawTour.defaultOptionId
             travelerPricing = extractTravelerPricing(rawTour)
             skipTheLine = extractSkipTheLine(rawTour)
             pricingModel = extractPricingModel(rawTour)
@@ -2029,6 +2045,8 @@ export function useExpeditionTour(slug: string | undefined) {
         pricingApproach,
         uniformPrice,
         groupSizePricing,
+        options: rawOptions,
+        defaultOptionId: rawDefaultOptionId,
         specialOffers: rawSpecialOffers ?? mapSpecialOffers(rawTourPayload),
       }
       return result

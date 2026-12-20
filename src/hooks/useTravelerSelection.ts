@@ -39,6 +39,8 @@ export interface TravelerSelectionOptions {
   initialCounts?: Record<string, number>
   /** Seed headcount for per-group pricing. */
   initialHeadcount?: number
+  /** Default adult count for the widget's initial party (defaults to 2). */
+  defaultAdultCount?: number
   /** Date-specific party minimum (already resolved server-side as
       max(tour minimum, date override)). Never auto-bumps the party — it only
       raises the stepper floor and the validation bound. */
@@ -48,11 +50,15 @@ export interface TravelerSelectionOptions {
 /** Seed the per-category counts: the first adult-like category defaults to at
     least 2 (or the supplier's minimum party size, whichever is higher), all
     others 0. */
-export function defaultCountsFor(categories: TravelerPricing[], minTravelers = 2): Record<string, number> {
+export function defaultCountsFor(
+  categories: TravelerPricing[],
+  minTravelers = 2,
+  defaultAdultCount?: number,
+): Record<string, number> {
   const counts: Record<string, number> = {}
   const primary = categories.findIndex((g) => /adult/i.test(g.label))
   const adultIdx = primary >= 0 ? primary : 0
-  const seed = Math.max(2, minTravelers)
+  const seed = Math.max(defaultAdultCount ?? 2, minTravelers)
   categories.forEach((g, i) => {
     counts[categoryKey(g.label)] = i === adultIdx ? seed : 0
   })
@@ -128,10 +134,10 @@ export function useTravelerSelection(tour: TravelerSelectionTour, options?: Trav
     if (options?.initialCounts && Object.keys(options.initialCounts).length > 0) {
       return { ...options.initialCounts }
     }
-    return defaultCountsFor(travelerGroups, bookableBounds.min)
+    return defaultCountsFor(travelerGroups, bookableBounds.min, options?.defaultAdultCount)
   })
   const [groupHeadcount, setGroupHeadcount] = useState(
-    options?.initialHeadcount ?? Math.max(2, bookableBounds.min),
+    options?.initialHeadcount ?? Math.max(options?.defaultAdultCount ?? 2, bookableBounds.min),
   )
 
   // Re-seed when the categories become available (the widget receives pricing
@@ -145,7 +151,7 @@ export function useTravelerSelection(tour: TravelerSelectionTour, options?: Trav
     !!(options?.initialCounts && Object.keys(options.initialCounts).length > 0)
   if (!isPerGroup && !hasProvidedInitialCounts && travelerGroups.length > 0 && prevCategories !== travelerGroups) {
     setPrevCategories(travelerGroups)
-    setCategoryCounts(defaultCountsFor(travelerGroups, bookableBounds.min))
+    setCategoryCounts(defaultCountsFor(travelerGroups, bookableBounds.min, options?.defaultAdultCount))
   }
 
   const totalTravelers = useMemo(() => {

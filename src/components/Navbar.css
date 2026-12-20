@@ -1728,3 +1728,48 @@ body:has(.supplier-page) .navbar {
     backdrop-filter: blur(8px);
   }
 }
+
+/* December Deals: align the navbar to each page's centred content column. */
+@media (min-width: 761px) {
+  .page-december-deals .navbar {
+    padding-left: max(24px, calc((100% - 1200px) / 2));
+    padding-right: max(24px, calc((100% - 1200px) / 2));
+  }
+}
+
+@media (max-width: 760px) {
+  .page-december-deals .navbar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (min-width: 641px) {
+  .page-december-checkout .navbar {
+    padding-left: max(24px, calc((100% - 1180px) / 2));
+    padding-right: max(24px, calc((100% - 1180px) / 2));
+  }
+
+  body.page-december-checkout:has(.dc-payment-page) .navbar {
+    padding-left: max(24px, calc((100% - 1040px) / 2));
+    padding-right: max(24px, calc((100% - 1040px) / 2));
+  }
+
+  .page-december-confirmation .navbar {
+    padding-left: max(24px, calc((100% - 860px) / 2));
+    padding-right: max(24px, calc((100% - 860px) / 2));
+  }
+}
+
+@media (max-width: 640px) {
+  .page-december-checkout .navbar,
+  .page-december-confirmation .navbar {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  body.page-december-checkout:has(.dc-payment-page) .navbar {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

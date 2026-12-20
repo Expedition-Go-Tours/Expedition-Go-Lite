@@ -243,6 +243,36 @@ describe('CalendarPicker year navigation', () => {
   })
 })
 
+describe('CalendarPicker date range bounds', () => {
+  it('disables dates outside minDate/maxDate and never selects them', () => {
+    stubMatchMedia(false)
+    const minDate = new Date(openYear, openMonth, 10)
+    const maxDate = new Date(openYear, openMonth, 20)
+    const { onDateSelect } = renderPicker({
+      minDate,
+      maxDate,
+      outOfRangeMessage: 'Outside the December Deals window',
+    })
+
+    const before = dayCell(9)
+    expect(before.getAttribute('data-status')).toBe('past')
+    expect(before.getAttribute('aria-disabled') === 'true' || before.tagName === 'DIV').toBe(true)
+    fireEvent.click(before)
+    expect(onDateSelect).not.toHaveBeenCalled()
+
+    const after = dayCell(21)
+    expect(after.getAttribute('data-status')).toBe('past')
+    fireEvent.click(after)
+    expect(onDateSelect).not.toHaveBeenCalled()
+
+    // Bounds are inclusive.
+    fireEvent.click(dayCell(10))
+    expect(onDateSelect).toHaveBeenCalledTimes(1)
+    fireEvent.click(dayCell(20))
+    expect(onDateSelect).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('CalendarPicker footer + keep-open', () => {
   it('renders the footer content inside the panel', () => {
     stubMatchMedia(false)

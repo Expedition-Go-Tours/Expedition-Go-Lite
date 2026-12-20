@@ -31,6 +31,8 @@ interface LocationPickerProps {
   /** Tour-area origin for the Google Maps (SerpApi) fallback search — keeps
       results biased to the tour's pickup region. */
   searchOrigin?: { lat: number; lng: number } | null
+  /** Offer the Google Maps fallback even when suggestions were returned. */
+  alwaysShowGoogleSearch?: boolean
 }
 
 /**
@@ -56,6 +58,7 @@ export default function LocationPicker({
   minimal,
   confirmed,
   searchOrigin,
+  alwaysShowGoogleSearch,
 }: LocationPickerProps) {
   const { search, retry, clear, results, loading, error: searchError } = useLocationAutocomplete()
   const { enable: enableLocationSharing } = useLocationSharing()
@@ -559,8 +562,8 @@ export default function LocationPicker({
               showSearch={
                 googleState === 'idle' &&
                 !loading &&
-                !hasRelevantLocationSuggestion(query, visibleResults) &&
-                query.trim().length >= 3
+                query.trim().length >= 3 &&
+                (alwaysShowGoogleSearch || !hasRelevantLocationSuggestion(query, visibleResults))
               }
               onSearch={() => void runGoogleSearch()}
               onPaste={() => {

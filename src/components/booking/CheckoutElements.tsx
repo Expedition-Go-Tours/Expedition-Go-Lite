@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js'
 import { getStripePromise } from '../../lib/stripe'
-import { checkoutElementsOptions } from './checkoutAppearance'
+import {
+  checkoutElementsOptions,
+  checkoutPaymentModeOptions,
+} from './checkoutAppearance'
 
 export interface CheckoutElementsHandle {
   /** Calls stripe.confirmPayment on the mounted Payment Element. On success the
@@ -11,12 +14,23 @@ export interface CheckoutElementsHandle {
 }
 
 interface CheckoutElementsProps {
-  clientSecret: string
+  /** Immediate mode: the server already created the PaymentIntent. */
+  clientSecret?: string
   customerSessionClientSecret?: string
+  /**
+   * Deferred mode (combo checkout): mount with amount + currency only, and
+   * create the PaymentIntent secret when confirm() is invoked from a real
+   * traveller action — never on mount.
+   */
+  createClientSecret?: () => Promise<string>
+  amount?: number
+  currency?: string
+  setupFutureUsage?: 'off_session' | 'on_session'
   returnUrl: string
   email?: string
   onReady: (handle: CheckoutElementsHandle) => void
   onStateChange?: (state: { ready: boolean; complete: boolean }) => void
+  onError?: (message: string) => void
 }
 
 const UNAVAILABLE = 'Secure payment is unavailable right now — please try again shortly.'
@@ -24,36 +38,88 @@ const UNAVAILABLE = 'Secure payment is unavailable right now — please try agai
 export default function CheckoutElements({
   clientSecret,
   customerSessionClientSecret,
+  createClientSecret,
+  amount,
+  currency,
+  setupFutureUsage,
   returnUrl,
   email,
   onReady,
   onStateChange,
+  onError,
 }: CheckoutElementsProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [fatal, setFatal] = useState<string | null>(null)
   const stripeRef = useRef<Stripe | null>(null)
   const elementsRef = useRef<StripeElements | null>(null)
   const elRef = useRef<StripePaymentElement | null>(null)
+  const confirmPromiseRef = useRef<
+    Promise<{ error?: { message?: string; code?: string } }> | null
+  >(null)
+
+  // Keep mutable callbacks in a ref so a parent re-render never re-mounts the
+  // elements or turns a callback identity change into an extra API request.
+  const callbacksRef = useRef({
+    createClientSecret,
+    returnUrl,
+    email,
+    onReady,
+    onStateChange,
+    onError,
+  })
+  useEffect(() => {
+    callbacksRef.current = {
+      createClientSecret,
+      returnUrl,
+      email,
+      onReady,
+      onStateChange,
+      onError,
+    }
+  }, [createClientSecret, returnUrl, email, onReady, onStateChange, onError])
 
   useEffect(() => {
     let cancelled = false
     const container = containerRef.current
-    if (!container || !clientSecret) return
+    const deferred = !clientSecret
+    if (!container || (deferred && (amount == null || !currency))) return
 
-    const publishState = (s: { ready: boolean; complete: boolean }) => {
-      if (!cancelled) onStateChange?.(s)
+    const publishState = (state: { ready: boolean; complete: boolean }) => {
+      if (!cancelled) callbacksRef.current.onStateChange?.(state)
     }
+    const fail = (message: string) => {
+      if (cancelled) return
+      setFatal(message)
+      callbacksRef.current.onError?.(message)
+    }
+
+    const confirmParams = () => ({
+      return_url: callbacksRef.current.returnUrl,
+      payment_method_data: {
+        // Save new cards in a redisplayable state so they appear as a saved
+        // option on the next checkout.
+        allow_redisplay: 'always' as const,
+        ...(callbacksRef.current.email
+          ? { billing_details: { email: callbacksRef.current.email } }
+          : {}),
+      },
+    })
 
     getStripePromise()
       .then(async (stripe) => {
         if (cancelled) return
         if (!stripe) {
-          setFatal(UNAVAILABLE)
+          fail(UNAVAILABLE)
           return
         }
         stripeRef.current = stripe
 
-        const elements = stripe.elements(checkoutElementsOptions(clientSecret, customerSessionClientSecret))
+        let elements
+        if (deferred) {
+          elements = stripe.elements(checkoutPaymentModeOptions(amount!, currency!, setupFutureUsage))
+        } else {
+          elements = stripe.elements(checkoutElementsOptions(clientSecret!, customerSessionClientSecret))
+        }
         if (cancelled) return
         elementsRef.current = elements
 
@@ -69,42 +135,77 @@ export default function CheckoutElements({
         paymentElement.on('change', (e) =>
           publishState({ ready: true, complete: Boolean(e.complete) }),
         )
+        paymentElement.on('loaderror', (event) => {
+          fail((event as { error?: { message?: string } })?.error?.message || UNAVAILABLE)
+        })
 
-        onReady({
-          confirm: async () => {
-            const currentStripe = stripeRef.current
-            const currentElements = elementsRef.current
-            if (!currentStripe || !currentElements) {
-              return { error: { message: UNAVAILABLE } }
-            }
-            try {
-              const result = await currentStripe.confirmPayment({
-                elements: currentElements,
-                confirmParams: {
-                  return_url: returnUrl,
-                  payment_method_data: {
-                    // Save new cards in a redisplayable state so they appear as
-                    // a saved option on the next checkout (Stripe's default,
-                    // 'unspecified', hides them from the Payment Element).
-                    allow_redisplay: 'always',
-                    ...(email ? { billing_details: { email } } : {}),
-                  },
-                },
-              })
-              // Stripe only returns when confirmation failed (success navigates away).
-              if (result.error) {
-                return { error: { message: result.error.message, code: result.error.code } }
+        callbacksRef.current.onReady({
+          confirm: () => {
+            // Single-flight: a double-click (or repeated caller invocation)
+            // must not create a second PaymentIntent or submit twice.
+            if (confirmPromiseRef.current) return confirmPromiseRef.current
+            const run = (async () => {
+              const currentStripe = stripeRef.current
+              const currentElements = elementsRef.current
+              if (!currentStripe || !currentElements) {
+                return { error: { message: UNAVAILABLE } }
               }
-              return {}
-            } catch {
-              return { error: { message: 'Payment could not be completed. Please try again.' } }
+              try {
+                let secret = clientSecret
+                if (deferred) {
+                  const submit = await currentElements.submit()
+                  if (submit.error) {
+                    return {
+                      error: {
+                        message: submit.error.message || UNAVAILABLE,
+                        code: submit.error.code,
+                      },
+                    }
+                  }
+                  const create = callbacksRef.current.createClientSecret
+                  if (!create) return { error: { message: UNAVAILABLE } }
+                  try {
+                    secret = await create()
+                  } catch (err) {
+                    return {
+                      error: {
+                        message:
+                          err instanceof Error && err.message
+                            ? err.message
+                            : 'Could not start payment. Please try again.',
+                      },
+                    }
+                  }
+                  if (!secret) {
+                    return { error: { message: 'Could not start payment. Please try again.' } }
+                  }
+                }
+
+                const result = await currentStripe.confirmPayment({
+                  elements: currentElements,
+                  ...(deferred ? { clientSecret: secret } : {}),
+                  confirmParams: confirmParams(),
+                })
+                // Stripe only returns when confirmation failed (success navigates away).
+                if (result.error) {
+                  return { error: { message: result.error.message, code: result.error.code } }
+                }
+                return {}
+              } catch {
+                return { error: { message: 'Payment could not be completed. Please try again.' } }
+              }
+            })()
+            confirmPromiseRef.current = run
+            const clear = () => {
+              if (confirmPromiseRef.current === run) confirmPromiseRef.current = null
             }
+            run.then(clear, clear)
+            return run
           },
         })
       })
       .catch(() => {
-        if (cancelled) return
-        setFatal(UNAVAILABLE)
+        fail(UNAVAILABLE)
       })
 
     return () => {
@@ -115,8 +216,7 @@ export default function CheckoutElements({
       elementsRef.current = null
       stripeRef.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientSecret, customerSessionClientSecret, email])
+  }, [clientSecret, customerSessionClientSecret, amount, currency, setupFutureUsage])
 
   return (
     <div>

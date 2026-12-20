@@ -81,9 +81,15 @@ interface CalendarPickerProps {
    * for it. Omit (or return false) to keep the default close-on-select.
    */
   getKeepOpenOnSelect?: (date: Date) => boolean
+  /** Earliest selectable date (inclusive). */
+  minDate?: Date
+  /** Latest selectable date (inclusive). */
+  maxDate?: Date
+  /** Tooltip/copy shown for dates outside minDate/maxDate. */
+  outOfRangeMessage?: string
 }
 
-export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, getAvailability, getDayCounts, loading, onMonthChange, requireConfirmation = false, footer, getKeepOpenOnSelect, inline = false }: CalendarPickerProps) => {
+export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, getAvailability, getDayCounts, loading, onMonthChange, requireConfirmation = false, footer, getKeepOpenOnSelect, inline = false, minDate, maxDate, outOfRangeMessage }: CalendarPickerProps) => {
   const defaultDate = selectedDate || TODAY
   const [currentYear, setCurrentYear] = useState(defaultDate.getFullYear())
   const [currentMonth, setCurrentMonth] = useState(defaultDate.getMonth())
@@ -127,7 +133,16 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
     const date = new Date(currentYear, currentMonth, day)
     const startOfDay = new Date(currentYear, currentMonth, day).getTime()
     const todayStart = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()).getTime()
-    const isPast = startOfDay < todayStart
+    const minStart = minDate
+      ? new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate()).getTime()
+      : null
+    const maxStart = maxDate
+      ? new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate()).getTime()
+      : null
+    const isOutOfRange =
+      (minStart != null && startOfDay < minStart) ||
+      (maxStart != null && startOfDay > maxStart)
+    const isPast = startOfDay < todayStart || isOutOfRange
     const isToday = !isPast && date.toDateString() === TODAY.toDateString()
     const availability: DayAvailabilityStatus = isPast ? 'past' : (getAvailability ? getAvailability(date) : 'available')
     const counts = getDayCounts ? getDayCounts(date) : null
@@ -167,7 +182,9 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
     const isSelected = day === selectedDay && !isPast
     const isPending = loading && counts == null && !isPast
     const selectable = !isPast && !isPending && (displayAvailability === 'available' || displayAvailability === 'limited')
-    const title = belowMinimum
+    const title = isOutOfRange
+      ? outOfRangeMessage || 'Outside the available date range'
+      : belowMinimum
       ? `Minimum ${counts?.minParticipants} travelers per booking · ${counts?.remaining} spot${counts?.remaining === 1 ? '' : 's'} left`
       : displayAvailability === 'limited'
         ? `Limited availability${hasCounts ? ` · ${counts?.remaining} of ${counts?.capacity} ${countUnit} available` : ''}`
@@ -188,7 +205,7 @@ export const CalendarPicker = ({ isOpen, onClose, onDateSelect, selectedDate, ge
             : 'bg-[#179237]'
       : null
     return { date, isPast, isToday, isFull, isBlocked, isSelected, isPending, selectable, displayAvailability, hasCounts, title, dotClass }
-  }, [currentYear, currentMonth, selectedDay, getAvailability, getDayCounts, loading])
+  }, [currentYear, currentMonth, selectedDay, getAvailability, getDayCounts, loading, minDate, maxDate, outOfRangeMessage])
 
   if (!isOpen) return null
 

@@ -322,6 +322,15 @@ describe('LocationPicker', () => {
     expect(screen.queryByText(/Search Google Maps/)).not.toBeInTheDocument()
   })
 
+  it('always offers the Google Maps search when alwaysShowGoogleSearch is set', () => {
+    renderPicker({ alwaysShowGoogleSearch: true })
+    const input = screen.getByPlaceholderText('e.g. Accra, Ghana')
+    fireEvent.change(input, { target: { value: 'Acc' } })
+
+    expect(screen.getByText('Accra, Ghana')).toBeInTheDocument()
+    expect(screen.getByText(/Search Google Maps/)).toBeInTheDocument()
+  })
+
   it('offers the Google Maps search when suggestions do not match what was typed', async () => {
     mockSearchGhana.mockResolvedValueOnce({
       status: 'ok',

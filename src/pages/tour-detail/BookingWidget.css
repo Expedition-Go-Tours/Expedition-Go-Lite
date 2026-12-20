@@ -1242,3 +1242,160 @@ html.eg-modal-scroll-lock::-webkit-scrollbar {
   margin: 10px 0;
   flex-shrink: 0;
 }
+
+/* ── Massive December Deals — festive hero-tour widget ─────────────────── */
+.booking-widget-desktop--festive {
+  position: relative;
+}
+
+.booking-widget-desktop--festive .booking-widget-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(240, 184, 31, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(240, 184, 31, 0.18),
+    0 18px 42px rgba(12, 53, 40, 0.14);
+}
+
+.booking-widget-desktop--festive .booking-widget-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(220px 140px at 100% 0%, rgba(240, 184, 31, 0.16), transparent 70%),
+    radial-gradient(200px 130px at 0% 100%, rgba(23, 146, 55, 0.1), transparent 70%);
+}
+
+.booking-widget-desktop--festive .booking-widget-card > :not(.booking-widget-dots) {
+  position: relative;
+  z-index: 1;
+}
+
+.booking-widget-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.booking-widget-dot {
+  position: absolute;
+  left: var(--dot-x);
+  top: var(--dot-y);
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  background: var(--dot-color, #f0b81f);
+  opacity: 0.55;
+  box-shadow: 0 0 8px var(--dot-glow, rgba(240, 184, 31, 0.55));
+  animation: booking-dot-float var(--dot-duration, 10s) ease-in-out var(--dot-delay, 0s) infinite alternate;
+  will-change: transform, opacity;
+}
+
+.booking-widget-dot--red {
+  --dot-color: #e04a3a;
+  --dot-glow: rgba(224, 74, 58, 0.5);
+}
+
+.booking-widget-dot--green {
+  --dot-color: #179237;
+  --dot-glow: rgba(23, 146, 55, 0.45);
+}
+
+.booking-widget-dot--gold {
+  --dot-color: #f0b81f;
+  --dot-glow: rgba(240, 184, 31, 0.55);
+}
+
+.booking-widget-dot--white {
+  --dot-color: #ffffff;
+  --dot-glow: rgba(15, 23, 42, 0.2);
+}
+
+@keyframes booking-dot-float {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--dot-dx), var(--dot-dy), 0) scale(1.15);
+    opacity: 0.45;
+  }
+}
+
+.booking-widget-santa {
+  position: absolute;
+  right: -6px;
+  bottom: -10px;
+  z-index: 2;
+  width: 78px;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(12, 53, 40, 0.22));
+  animation: booking-santa-peek 5.5s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.booking-widget-santa-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.booking-widget-santa-mitten {
+  transform-origin: 86px 98px;
+  animation: booking-santa-wave 2.8s ease-in-out infinite;
+}
+
+.booking-widget-santa-pom {
+  transform-origin: 117px 18px;
+  animation: booking-santa-pom 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes booking-santa-peek {
+  0%,
+  100% {
+    transform: translateY(6px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(1.5deg);
+  }
+}
+
+@keyframes booking-santa-wave {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes booking-santa-pom {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-1.5px) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-widget-dot,
+  .booking-widget-santa,
+  .booking-widget-santa-mitten,
+  .booking-widget-santa-pom {
+    animation: none;
+  }
+
+  .booking-widget-dot {
+    opacity: 0.45;
+  }
+}

@@ -94,6 +94,8 @@ function OrderSummary({
   expiresAt?: string | null
   light?: boolean
 }) {
+  const superSaleRewardAmount = Number(draft.superSaleReward?.discount || 0)
+  const regularDiscountAmount = Math.max(0, draft.pricing.discount - superSaleRewardAmount)
   return (
     <div className={light ? 'co-order co-order--light' : 'co-order'}>
       <div className="co-item">
@@ -136,10 +138,16 @@ function OrderSummary({
           <span>{formatMoney(draft.pricing.taxes, draft.currency)}</span>
         </div>
       )}
-      {draft.pricing.discount > 0 && (
+      {regularDiscountAmount > 0 && (
         <div className="co-row co-row-discount">
           <span>{draft.promoCode ? `Discount (${draft.promoCode})` : 'Discount'}</span>
-          <span>-{formatMoney(draft.pricing.discount, draft.currency)}</span>
+          <span>-{formatMoney(regularDiscountAmount, draft.currency)}</span>
+        </div>
+      )}
+      {superSaleRewardAmount > 0 && (
+        <div className="co-row co-row-discount">
+          <span>Super Sale reward ({draft.superSaleReward?.discountPercent ?? 3}%)</span>
+          <span>-{formatMoney(superSaleRewardAmount, draft.currency)}</span>
         </div>
       )}
 

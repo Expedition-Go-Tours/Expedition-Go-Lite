@@ -218,6 +218,23 @@ describe('useTravelerSelection — per-date minimum', () => {
     expect(result.current.mixIssues.some((issue) => issue.type === 'min')).toBe(true)
   })
 
+  it('seeds one adult when defaultAdultCount is 1 (combo checkout)', () => {
+    const tour = { ...perPersonTour, minParticipants: 1 }
+    const { result } = renderHook(() =>
+      useTravelerSelection(tour, { defaultAdultCount: 1 }),
+    )
+    expect(result.current.categoryCounts.adult).toBe(1)
+    expect(result.current.totalTravelers).toBe(1)
+    expect(result.current.mixIssues).toEqual([])
+  })
+
+  it('never drops below the supplier minimum even when defaultAdultCount is 1', () => {
+    const { result } = renderHook(() =>
+      useTravelerSelection(perPersonTour, { defaultAdultCount: 1 }),
+    )
+    expect(result.current.categoryCounts.adult).toBe(3)
+  })
+
   it('keeps the + stepper usable when a higher date minimum arrives after mount', () => {
     const tour = { ...baseTour, minParticipants: 1 }
     const { result, rerender } = renderHook(

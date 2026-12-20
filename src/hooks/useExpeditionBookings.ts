@@ -305,6 +305,8 @@ export interface CheckoutDraftSummary {
   promoCode: string | null
   currency: string
   pricing: { subtotal: number; total: number; discount: number; fees: number; taxes: number }
+  /** Super Sale one-time reward applied to this booking's total (subset of `discount`). */
+  superSaleReward?: { discount?: number | null; discountPercent?: number | null } | null
   paymentIntentId: string | null
   clientSecret: string | null
   customerSessionClientSecret: string | null

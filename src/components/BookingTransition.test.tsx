@@ -67,6 +67,26 @@ describe('BookingTransition (phone profile)', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
+  it('honours a custom durationMs (combo checkout Santa transition)', () => {
+    vi.useFakeTimers()
+    try {
+      const onDone = vi.fn()
+      render(<BookingTransition onDone={onDone} durationMs={3000} />)
+
+      act(() => {
+        vi.advanceTimersByTime(2999)
+      })
+      expect(onDone).not.toHaveBeenCalled()
+
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(onDone).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('calls onDone exactly once after the constrained-profile duration', () => {
     vi.useFakeTimers()
     try {

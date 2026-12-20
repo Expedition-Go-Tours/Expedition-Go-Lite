@@ -5,6 +5,7 @@ import { Toaster } from 'sonner'
 import ConnectivityToaster from './components/ConnectivityToaster'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
+import DecemberDealsBanner from './components/DecemberDealsBanner'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
 import ContinuePlanningSection from './components/ContinuePlanningSection'
 import MoodSection from './components/MoodSection'
@@ -58,6 +59,35 @@ const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const PaypalReturnPage = lazy(() => import('./pages/PaypalReturnPage'))
 const CancellationChoicePage = lazy(() => import('./pages/CancellationChoicePage'))
 const BookingPickupPage = lazy(() => import('./pages/BookingPickupPage'))
+const DecemberDealsPage = lazy(() => import('./pages/DecemberDealsPage'))
+const ComboCheckoutPage = lazy(() => import('./pages/ComboCheckoutPage'))
+const ComboPaypalReturnPage = lazy(() => import('./pages/ComboPaypalReturnPage'))
+const ComboConfirmationPage = lazy(() => import('./pages/ComboConfirmationPage'))
+
+/** Canonicalise `/december-deals/` variants and rescue legacy links carrying `?combo=…`. */
+function CatchAllRoute() {
+  const location = useLocation()
+  let decoded = location.pathname
+  try {
+    decoded = decodeURIComponent(location.pathname)
+  } catch {
+    /* keep raw path */
+  }
+  const normalized = (decoded.replace(/\/+/g, '/').replace(/\/+$/, '') || '/').toLowerCase()
+  let target: string | null = null
+  if (normalized === '/december-deals') {
+    target = `/december-deals${location.search}${location.hash}`
+  } else {
+    const params = new URLSearchParams(location.search)
+    const combo = params.get('combo')
+    if (combo && combo.trim()) {
+      params.set('combo', combo.trim())
+      target = `/december-deals?${params.toString()}${location.hash}`
+    }
+  }
+  if (target) return <Navigate to={target} replace />
+  return <NotFoundPage />
+}
 
 /** Old flat "Edit trip" URL → the dashboard-hosted page (keeps deep links working). */
 function BookingModifyRedirect() {
@@ -151,6 +181,7 @@ function HomePage() {
       />
       <GoogleOneTapPrompt />
       <Hero />
+      {!hasActiveSearch && <DecemberDealsBanner />}
       <ContinuePlanningSection />
       {/* Show history when no active search and user has previous locations */}
       {!hasActiveSearch && previousLocations.length > 0 && <HistorySections />}
@@ -300,6 +331,11 @@ function AppContent() {
       ['/tours', 'page-all-tours'],
       ['/search', 'page-search'],
       ['/booking/confirmation', 'page-confirmation'],
+      // December Deals pages align navbar/footer to each page's content column.
+      ['/december-deals/checkout', 'page-december-checkout'],
+      ['/december-deals/paypal/return', 'page-december-checkout'],
+      ['/december-deals/confirmation', 'page-december-confirmation'],
+      ['/december-deals', 'page-december-deals'],
       // Partner application (`/partners/:type/apply`) — its own 1100px column.
       ['/partners/', 'page-partner-apply'],
       // Review form (`/review/:tourTitle`) — `/review/` (trailing slash) so the
@@ -429,6 +465,10 @@ function AppContent() {
               ?token=<orderId>; the page captures (idempotent) and polls, and
               may be hit before or after the webhook settles the booking. */}
           <Route path="/booking/paypal/return" element={<PaypalReturnPage />} />
+          <Route path="/december-deals" element={<DecemberDealsPage />} />
+          <Route path="/december-deals/checkout" element={<ComboCheckoutPage />} />
+          <Route path="/december-deals/paypal/return" element={<ComboPaypalReturnPage />} />
+          <Route path="/december-deals/confirmation" element={<ComboConfirmationPage />} />
           <Route path="/booking/confirmation/:bookingId" element={<BookingConfirmationPage />} />
           <Route path="/booking/confirmation" element={<BookingConfirmationPage />} />
           <Route path="/booking/:bookingId/pickup" element={<BookingPickupPage />} />
@@ -490,8 +530,8 @@ function AppContent() {
               the real auth route instead. */}
           <Route path="/signin" element={<Navigate to="/login" replace />} />
           <Route path="/signup" element={<Navigate to="/login?mode=signup" replace />} />
-          {/* Anything else: a real 404 instead of a silent homepage render. */}
-          <Route path="*" element={<NotFoundPage />} />
+          {/* Anything else: rescue `?combo=` deep links, otherwise a real 404. */}
+          <Route path="*" element={<CatchAllRoute />} />
         </Routes>
         </Suspense>
         </RouteErrorBoundary>

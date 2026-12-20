@@ -78,6 +78,7 @@ const DEFAULT_ANIMATION = CONSTRAINED
 
 let warmPlayer: WarmedPlayer | null = null
 let warmPromise: Promise<WarmedPlayer | null> | null = null
+let warmAnimationSrc: string | null = null
 
 interface WarmedPlayer {
   canvas: HTMLCanvasElement
@@ -92,8 +93,16 @@ interface WarmedPlayer {
  * pressed — the Lottie is on screen from the first frame, with no CSS
  * fallback spinner and no late animation.
  */
-export function warmBookingTransition(): void {
-  if (REDUCED_MOTION || warmPromise) return
+export function warmBookingTransition(animationSrc?: string): void {
+  const src = animationSrc || DEFAULT_ANIMATION
+  if (REDUCED_MOTION) return
+  if (warmPromise && warmAnimationSrc === src) return
+  if (warmPromise && warmAnimationSrc !== src) {
+    warmPlayer?.player.destroy()
+    warmPlayer = null
+    warmPromise = null
+  }
+  warmAnimationSrc = src
   warmPromise = Promise.all([
     // The player class lives in the engine package — the React wrapper does
     // not re-export it at runtime, and `new` on an undefined export used to
@@ -109,7 +118,7 @@ export function warmBookingTransition(): void {
       canvas.height = 640
       const player = new web.DotLottie({
         canvas,
-        src: DEFAULT_ANIMATION,
+        src,
         autoplay: false,
         loop: true,
       })
@@ -123,13 +132,15 @@ export function warmBookingTransition(): void {
     .catch(() => null)
 }
 
-/** Hand the warmed player to the overlay (null when warmup hasn't happened). */
-export function takeWarmedPlayer(): WarmedPlayer | null {
+/** Hand the warmed player to the overlay (null when warmup hasn't happened or is for another animation). */
+export function takeWarmedPlayer(animationSrc?: string): WarmedPlayer | null {
+  if (animationSrc && warmAnimationSrc !== animationSrc) return null
   return warmPlayer
 }
 
 /** True once the warmed animation has decoded its first frame. */
-function isWarmedPlayerReady(): boolean {
+function isWarmedPlayerReady(animationSrc?: string): boolean {
+  if (animationSrc && warmAnimationSrc !== animationSrc) return false
   return !!warmPlayer?.ready
 }
 
@@ -162,21 +173,29 @@ function releaseWarmedPlayer(): void {
   warmPlayer?.player.destroy()
   warmPlayer = null
   warmPromise = null
+  warmAnimationSrc = null
 }
 
 interface BookingTransitionProps {
   onDone: () => void
   caption?: string
   animationSrc?: string
+  durationMs?: number
 }
 
-export default function BookingTransition({ onDone, caption = 'Preparing your booking', animationSrc }: BookingTransitionProps) {
+export default function BookingTransition({
+  onDone,
+  caption = 'Preparing your booking',
+  animationSrc,
+  durationMs,
+}: BookingTransitionProps) {
   const showLottie = !REDUCED_MOTION
-  // Reuse the player warmed by BookingWidget (already decoded → the animation
-  // shows immediately). Falls back to the lazy player if warmup never ran.
-  const [warmMode] = useState(() => showLottie && !!takeWarmedPlayer())
-  const [ready, setReady] = useState(() => showLottie && isWarmedPlayerReady())
+  const totalMs = durationMs ?? TOTAL_MS
   const [selectedAnimation] = useState(() => animationSrc || DEFAULT_ANIMATION)
+  // Reuse the player warmed for this animation (already decoded → the animation
+  // shows immediately). Falls back to the lazy player if warmup never ran.
+  const [warmMode] = useState(() => showLottie && !!takeWarmedPlayer(selectedAnimation))
+  const [ready, setReady] = useState(() => showLottie && isWarmedPlayerReady(selectedAnimation))
   const warmHostRef = useRef<HTMLDivElement | null>(null)
 
   // Move the warmed canvas into the overlay before the first paint so the
@@ -223,19 +242,19 @@ export default function BookingTransition({ onDone, caption = 'Preparing your bo
     const timer = window.setTimeout(() => {
       releaseWarmedPlayer()
       onDoneRef.current()
-    }, TOTAL_MS)
+    }, totalMs)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       window.clearTimeout(timer)
       document.body.style.overflow = prevOverflow
     }
-  }, [])
+  }, [totalMs])
 
   const overlay = (
     <motion.div
       className="bt-overlay"
-      style={{ '--bt-duration': `${TOTAL_MS}ms` } as CSSProperties}
+      style={{ '--bt-duration': `${totalMs}ms` } as CSSProperties}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
