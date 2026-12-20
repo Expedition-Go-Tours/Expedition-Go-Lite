@@ -21,6 +21,7 @@ import Footer from '../components/Footer'
 import OptimizedImage from '@/components/shared/OptimizedImage'
 import LocationPicker from '../components/booking/LocationPicker'
 import PhoneField from '../components/booking/PhoneField'
+import CardBrandLogos from '../components/booking/CardBrandLogos'
 import CheckoutElements, { type CheckoutElementsHandle } from '../components/booking/CheckoutElements'
 import { CalendarPicker } from '../components/ui/apple-calendar-picker'
 import { useAuthUser } from '../hooks/useAuthUser'
@@ -54,11 +55,7 @@ import {
   type ComboClassification,
   type DecemberDealsConfig,
 } from '../lib/decemberDeals'
-import visaLogo from '../assets/icons/card-brands/visa.svg'
-import mastercardLogo from '../assets/icons/card-brands/mastercard.svg'
-import amexLogo from '../assets/icons/card-brands/amex.svg'
-import discoverLogo from '../assets/icons/card-brands/discover.svg'
-import paypalMark from '../assets/payments/paypal-logo.svg'
+import paypalMark from '../assets/payments/paypal-mark.svg'
 import paypalWordmark from '../assets/payments/paypal-wordmark.svg'
 import './ComboCheckoutPage.css'
 
@@ -419,7 +416,16 @@ function ComboTourCard({
       <div className="dc-tour-head">
         <div className="dc-tour-thumb">
           {image ? (
-            <OptimizedImage src={image} alt="" width={72} height={72} sizes="72px" loading="lazy" />
+            <OptimizedImage
+              src={image}
+              alt=""
+              width={72}
+              height={72}
+              widths={[72, 144]}
+              crop="limit"
+              sizes="72px"
+              loading="lazy"
+            />
           ) : null}
         </div>
         <div className="dc-tour-info">
@@ -1106,12 +1112,7 @@ function ComboCheckoutForm({
                     <strong>Credit or Debit Card</strong>
                     <span>Powered by Stripe</span>
                   </span>
-                  <span className="dc-payment-card-brands" aria-hidden="true">
-                    <img src={visaLogo} alt="Visa" />
-                    <img src={mastercardLogo} alt="Mastercard" />
-                    <img src={amexLogo} alt="American Express" />
-                    <img src={discoverLogo} alt="Discover" />
-                  </span>
+                  <CardBrandLogos className="dc-payment-card-brands" />
                 </label>
                 {paypalAvailable && (
                   <label
@@ -1574,6 +1575,8 @@ function ComboPaymentPage({ groupId }: { groupId: string }) {
                             alt=""
                             width={64}
                             height={56}
+                            widths={[64, 128]}
+                            crop="limit"
                             sizes="64px"
                             loading="lazy"
                             className="dc-pay-item-img"

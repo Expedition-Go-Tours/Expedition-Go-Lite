@@ -88,7 +88,38 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('../components/Footer', () => ({ default: () => null }))
 vi.mock('../components/SEO', () => ({ default: () => null }))
-vi.mock('@/components/shared/OptimizedImage', () => ({ default: () => null }))
+vi.mock('@/components/shared/OptimizedImage', () => ({
+  default: ({
+    src,
+    alt,
+    width,
+    height,
+    widths,
+    crop,
+    sizes,
+    className,
+  }: {
+    src?: string
+    alt?: string
+    width?: number
+    height?: number
+    widths?: number[]
+    crop?: string
+    sizes?: string
+    className?: string
+  }) => (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      data-width={width}
+      data-height={height}
+      data-widths={JSON.stringify(widths ?? [])}
+      data-crop={crop}
+      data-sizes={sizes}
+    />
+  ),
+}))
 vi.mock('../hooks/useAuthUser', () => ({ useAuthUser: () => null }))
 vi.mock('../components/ui/apple-calendar-picker', () => ({
   CalendarPicker: ({
@@ -180,7 +211,7 @@ function tour(id: string, title: string) {
     duration: '1 day',
     category: 'Tour',
     description: '',
-    coverPhoto: null,
+    coverPhoto: `https://res.cloudinary.com/demo/image/upload/v1/${id}.jpg`,
     photos: [],
     images: [],
     price: 70,
@@ -212,7 +243,7 @@ function activeGroup(overrides: Record<string, unknown> = {}) {
       {
         tourId: 'tour-1',
         title: 'Cape Coast & Kakum',
-        coverPhoto: null,
+        coverPhoto: 'https://res.cloudinary.com/demo/image/upload/v1/tour.jpg',
         travelDate: '2026-12-15',
         travelers: { adults: 1 },
         pricing: { currency: 'USD', total: 70, comboDiscount: 0 },
@@ -306,6 +337,16 @@ describe('ComboCheckoutPage payment lifecycle', () => {
     expect(mocks.paymentIntent.mutateAsync).not.toHaveBeenCalled()
     expect(mocks.elements.submit).not.toHaveBeenCalled()
     expect(mocks.stripe.confirmPayment).not.toHaveBeenCalled()
+
+    // Tour thumbnails use the responsive c_limit srcset.
+    const thumb = document.querySelector('.dc-tour-thumb img')
+    expect(thumb?.getAttribute('data-widths')).toBe('[72,144]')
+    expect(thumb?.getAttribute('data-crop')).toBe('limit')
+
+    // Stripe card-network logos render as inline SVGs, not asset images.
+    const brands = document.querySelector('.dc-payment-card-brands')
+    expect(brands?.querySelectorAll('svg')).toHaveLength(4)
+    expect(brands?.querySelector('img')).toBeNull()
   })
 
   it('quotes dates and submits combo/confirm only when Continue to payment is clicked', async () => {
@@ -421,6 +462,9 @@ describe('ComboCheckoutPage payment lifecycle', () => {
     renderPage('?group=grp-1')
 
     expect(await screen.findByText('Complete your booking')).toBeInTheDocument()
+    const payThumb = document.querySelector('.dc-pay-item-thumb img')
+    expect(payThumb?.getAttribute('data-widths')).toBe('[64,128]')
+    expect(payThumb?.getAttribute('data-crop')).toBe('limit')
     await waitFor(() => expect(mocks.stripe.elements).toHaveBeenCalled())
     expect(mocks.paymentIntent.mutateAsync).not.toHaveBeenCalled()
     expect(mocks.stripe.elements.mock.calls[0][0]).toMatchObject({

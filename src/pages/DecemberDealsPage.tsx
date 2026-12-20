@@ -222,8 +222,9 @@ function HeroCard({
           <OptimizedImage
             src={tour.image}
             alt={tour.title}
-            width={320}
-            height={430}
+            width={300}
+            height={400}
+            widths={[300, 450, 600, 750, 900]}
             fit="crop"
             gravity="auto"
             sizes="(max-width: 760px) 92vw, (max-width: 1080px) 47vw, 300px"
@@ -325,6 +326,10 @@ function HeroMosaic({ tours }: { tours: DealTourCard[] }) {
               src={tour.image}
               alt=""
               width={320}
+              height={250}
+              widths={[160, 240, 320, 480, 640]}
+              fit="crop"
+              gravity="auto"
               sizes="(max-width: 760px) 45vw, (max-width: 1080px) 300px, 260px"
               loading={index === 0 ? 'eager' : 'lazy'}
               priority={index === 0}
@@ -894,7 +899,19 @@ export default function DecemberDealsPage() {
                           key={tour.id}
                         >
                           <span className="dd-select-media">
-                            {tour.image ? <img src={tour.image} alt="" loading="lazy" decoding="async" /> : null}
+                            {tour.image ? (
+                              <OptimizedImage
+                                src={tour.image}
+                                alt=""
+                                width={124}
+                                height={104}
+                                widths={[124, 248]}
+                                fit="crop"
+                                gravity="auto"
+                                sizes="(max-width: 760px) 104px, 124px"
+                                loading="lazy"
+                              />
+                            ) : null}
                           </span>
                           <span className="dd-select-body">
                             <span className="dd-select-label">{HERO_TOUR_LABELS[tour.id] || 'Hero tour'}</span>
@@ -968,6 +985,7 @@ export default function DecemberDealsPage() {
                                       alt=""
                                       width={88}
                                       height={88}
+                                      widths={[88, 176]}
                                       fit="crop"
                                       gravity="auto"
                                       sizes="44px"
@@ -1111,6 +1129,7 @@ export default function DecemberDealsPage() {
                                                   alt=""
                                                   width={88}
                                                   height={88}
+                                                  widths={[88, 176]}
                                                   fit="crop"
                                                   gravity="auto"
                                                   sizes="44px"

@@ -119,7 +119,39 @@ vi.mock('../components/SEO', () => ({
   buildFAQSchema: () => ({}),
 }))
 vi.mock('@/components/shared/OptimizedImage', () => ({
-  default: ({ alt }: { alt?: string }) => <img alt={alt} />,
+  default: ({
+    alt,
+    width,
+    height,
+    widths,
+    sizes,
+    fit,
+    gravity,
+    priority,
+    className,
+  }: {
+    alt?: string
+    width?: number
+    height?: number
+    widths?: number[]
+    sizes?: string
+    fit?: string
+    gravity?: string
+    priority?: boolean
+    className?: string
+  }) => (
+    <img
+      alt={alt}
+      className={className}
+      data-width={width}
+      data-height={height}
+      data-widths={JSON.stringify(widths ?? [])}
+      data-sizes={sizes}
+      data-fit={fit}
+      data-gravity={gravity}
+      data-priority={String(priority ?? false)}
+    />
+  ),
 }))
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
@@ -233,5 +265,73 @@ describe('DecemberDealsPage combo builder', () => {
 
     expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(2)
     expect(screen.getByRole('button', { name: /Continue to combo checkout/i })).not.toBeDisabled()
+  })
+})
+
+describe('DecemberDealsPage images and hero pulse scope', () => {
+  it('uses explicit responsive widths for hero cards, mosaic tiles and builder cards', () => {
+    renderPage()
+
+    const heroImgs = Array.from(document.querySelectorAll('.dh-card .dh-img'))
+    expect(heroImgs).toHaveLength(4)
+    for (const img of heroImgs) {
+      expect(img.getAttribute('data-width')).toBe('300')
+      expect(img.getAttribute('data-height')).toBe('400')
+      expect(JSON.parse(img.getAttribute('data-widths') || '[]')).toEqual([
+        300, 450, 600, 750, 900,
+      ])
+      expect(img.getAttribute('data-fit')).toBe('crop')
+      expect(img.getAttribute('data-gravity')).toBe('auto')
+    }
+
+    const mosaicImgs = Array.from(document.querySelectorAll('.dd-mosaic-tile img'))
+    expect(mosaicImgs).toHaveLength(4)
+    for (const [index, img] of mosaicImgs.entries()) {
+      expect(img.getAttribute('data-width')).toBe('320')
+      expect(img.getAttribute('data-height')).toBe('250')
+      expect(JSON.parse(img.getAttribute('data-widths') || '[]')).toEqual([
+        160, 240, 320, 480, 640,
+      ])
+      expect(img.getAttribute('data-fit')).toBe('crop')
+      expect(img.getAttribute('data-gravity')).toBe('auto')
+      expect(img.getAttribute('data-priority')).toBe(String(index === 0))
+    }
+
+    const selectImgs = Array.from(document.querySelectorAll('.dd-select-media img'))
+    expect(selectImgs).toHaveLength(4)
+    for (const img of selectImgs) {
+      expect(img.getAttribute('data-width')).toBe('124')
+      expect(img.getAttribute('data-height')).toBe('104')
+      expect(JSON.parse(img.getAttribute('data-widths') || '[]')).toEqual([124, 248])
+      expect(img.getAttribute('data-sizes')).toBe('(max-width: 760px) 104px, 124px')
+      expect(img.getAttribute('data-fit')).toBe('crop')
+    }
+
+    // Pulse class is only applied to the December Deals hero cards.
+    expect(document.querySelectorAll('.dd-page .dh-card.hero-tour-pulse-card')).toHaveLength(4)
+  })
+
+  it('uses responsive widths for Super Sale and fourth-tour picker thumbnails', () => {
+    renderPage(`?combo=${HEROES.join(',')}`)
+    const superThumbs = Array.from(document.querySelectorAll('.dd-super-tour-thumb img'))
+    expect(superThumbs.length).toBeGreaterThan(0)
+    for (const img of superThumbs) {
+      expect(JSON.parse(img.getAttribute('data-widths') || '[]')).toEqual([88, 176])
+      expect(img.getAttribute('data-width')).toBe('88')
+      expect(img.getAttribute('data-height')).toBe('88')
+      expect(img.getAttribute('data-sizes')).toBe('44px')
+    }
+    cleanup()
+
+    renderPage(`?combo=${HEROES[0]},${HEROES[1]},${HEROES[2]}`)
+    fireEvent.click(screen.getByRole('button', { name: /Choose an optional fourth tour/i }))
+    const pickerThumbs = Array.from(document.querySelectorAll('.dd-picker-thumb img'))
+    expect(pickerThumbs.length).toBeGreaterThan(0)
+    for (const img of pickerThumbs) {
+      expect(JSON.parse(img.getAttribute('data-widths') || '[]')).toEqual([88, 176])
+      expect(img.getAttribute('data-width')).toBe('88')
+      expect(img.getAttribute('data-height')).toBe('88')
+      expect(img.getAttribute('data-sizes')).toBe('44px')
+    }
   })
 })
