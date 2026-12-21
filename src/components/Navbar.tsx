@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import i18n from '../i18n/config'
 import { useCurrency } from '../contexts/CurrencyContext'
 import OptimizedImage from './shared/OptimizedImage'
-import logoSrc from '../assets/expo_trans.png'
+import BrandLogo from './BrandLogo'
 import userSrc from '../assets/icons/User Circle.png'
 import { subscribeToAuthState, signOutUser, getStoredAuthUser, type AuthUser } from '../lib/auth'
 import { readBookingsSeen, writeBookingsSeen } from '../lib/bookingsBadge'
@@ -508,7 +508,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
       <div className="nav-left">
         <div className="nav-logo">
           <a href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}>
-            <img src={logoSrc} alt="Expedition-Go Tours" className="nav-logo-img" />
+            <BrandLogo className="nav-logo-img" alt="Expedition-Go Tours" />
           </a>
         </div>
       </div>

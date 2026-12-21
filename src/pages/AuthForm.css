@@ -196,12 +196,18 @@ html:has(.auth-page) {
   height: 0;
 }
 
+.auth-page .auth-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
 .auth-page .brand {
   display: block;
   width: 205px;
   height: auto;
   max-width: 100%;
-  margin: 0 auto 18px;
+  margin: 0;
 }
 
 .auth-page h1 {
@@ -608,6 +614,9 @@ html:has(.auth-page) {
 
   .auth-page .brand {
     width: 171px;
+  }
+
+  .auth-page .auth-brand {
     margin-bottom: 12px;
   }
 
@@ -683,6 +692,9 @@ html:has(.auth-page) {
 
   .auth-page .brand {
     width: 175px;
+  }
+
+  .auth-page .auth-brand {
     margin-bottom: 10px;
   }
 
@@ -834,7 +846,10 @@ html:has(.auth-page) {
      devices (or while the keyboard is up). */
   .auth-page .brand {
     width: 150px;
-    margin: 0 auto 10px;
+  }
+
+  .auth-page .auth-brand {
+    margin-bottom: 10px;
   }
 
   .auth-page h1 {

@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { signOutUser, setAuthReturnTo } from "@/lib/auth";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { useChat } from "@/chat/ChatContext";
-import logoSrc from "../../assets/expo_trans.png";
+import BrandLogo from "../../components/BrandLogo";
 import "../../components/booking/bookingTheme.css";
 import "./DashboardLayout.css";
 
@@ -254,8 +254,7 @@ function TopBar() {
                 navigate("/");
               }}
             >
-              <img
-                src={logoSrc}
+              <BrandLogo
                 alt="Expedition Go"
                 className="dash-topbar-logo-img"
               />

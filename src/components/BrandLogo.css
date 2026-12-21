@@ -1,0 +1,31 @@
+.expo-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+/*
+ * Seasonal Santa hat — perched diagonally on the top-left rim of the circular
+ * Expedition seal in expo_trans.png.
+ *
+ * The PNG is 300×200 with the seal at x=4–77, y=65–139 (centre 40.5,102;
+ * radius ≈37.5). The hat's transform origin is the bottom-centre of its white
+ * fur band (50% 91.67%), anchored at the seal's upper-left rim and tilted
+ * diagonally along the circular seal. At 13% of the logo width the band sits
+ * across the upper-left corner without clipping against the top of the nav.
+ */
+.expo-logo-hat {
+  pointer-events: none;
+  user-select: none;
+  position: absolute;
+  z-index: 2;
+  width: 13%;
+  height: auto;
+  left: -3%;
+  top: 27.5%;
+  transform-origin: 50% 91.67%;
+  transform: rotate(-35deg);
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.22));
+}

@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence, useAnimate } from 'framer-motion'
 import { toast } from 'sonner'
 import { Check, ArrowLeft, MapPin, Info, X, Phone, ShieldCheck, Clock, Globe, Loader2, Car, ExternalLink, Layers, CreditCard } from 'lucide-react'
-import logoSrc from '../assets/expo_trans.png'
+import BrandLogo from '../components/BrandLogo'
 import paypalMark from '../assets/icons/paypal2.svg'
 import paypalWordmark from '../assets/payments/paypal-wordmark.svg'
 import visaLogo from '../assets/payments/visa-mark.svg'
@@ -2509,7 +2509,7 @@ export default function BookingPage() {
           <ArrowLeft className="size-4" />
         </motion.button>
         <a href="/" className="inline-flex items-center gap-2">
-          <img src={logoSrc} alt="Expedition-GO" className="h-[140px] w-auto sm:h-[110px]" />
+          <BrandLogo alt="Expedition-GO" className="h-[140px] w-auto sm:h-[110px]" />
         </a>
       </div>
 

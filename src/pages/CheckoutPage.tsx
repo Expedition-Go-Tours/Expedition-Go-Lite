@@ -15,7 +15,7 @@ import CheckoutElements, { type CheckoutElementsHandle } from '../components/boo
 import BookingTransition from '../components/BookingTransition'
 import { currencySymbol } from '../lib/currencySymbol'
 import OptimizedImage from '@/components/shared/OptimizedImage'
-import logoSrc from '../assets/expo_trans.png'
+import BrandLogo from '../components/BrandLogo'
 import { formatHeadingDate, partyLabel } from '../lib/bookingUi'
 import { formatPhoneDisplay } from '../lib/phone'
 import { formatDuration } from '../hooks/useExpeditionTours'
@@ -450,7 +450,7 @@ export default function CheckoutPage() {
 
           <div className="co-left-inner">
             <div className="co-brand">
-              <img src={logoSrc} alt="Expedition-Go" className="co-logo" />
+              <BrandLogo className="co-logo" alt="Expedition-Go" />
             </div>
 
             <div className="co-lockup">
@@ -473,7 +473,7 @@ export default function CheckoutPage() {
           <header className="co-mobile-top">
             <BackButton onClick={handleCancel} />
             <div className="co-brand">
-              <img src={logoSrc} alt="Expedition-Go" className="co-logo" />
+              <BrandLogo className="co-logo" alt="Expedition-Go" />
             </div>
             <div className="co-header-spacer" />
           </header>
