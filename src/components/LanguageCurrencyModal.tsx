@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -98,8 +99,14 @@ export default function LanguageCurrencyModal({ onClose, initialTab = 'language'
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4">
+  // Portal to <body> so the fixed overlay sits at the top of the stacking order
+  // instead of inside the caller's tree (the footer is below the fixed navbar,
+  // which otherwise covers the header/Close button while the tall language tab
+  // fills the viewport). z-[9600] clears the navbar, mobile menu and the cookie
+  // banner (9500), while staying under cookie preferences (10050) and the
+  // booking transition (100000).
+  return createPortal(
+    <div className="fixed inset-0 z-[9600] flex items-center justify-center p-2 sm:p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <motion.div
         ref={panelRef}
@@ -231,6 +238,7 @@ export default function LanguageCurrencyModal({ onClose, initialTab = 'language'
           </AnimatePresence>
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -29,14 +29,48 @@ describe('LanguageCurrencyModal', () => {
   it('is a centred dialog, never a bottom sheet', () => {
     const { container } = render(<LanguageCurrencyModal onClose={() => {}} />)
 
-    const overlay = container.firstElementChild as HTMLElement
+    const dialog = screen.getByRole('dialog')
+    const overlay = dialog.parentElement as HTMLElement
     expect(overlay.className).toContain('items-center')
     expect(overlay.className).not.toContain('items-end')
 
-    const dialog = screen.getByRole('dialog')
     expect(dialog.className).toContain('rounded-2xl')
     expect(dialog.className).not.toContain('rounded-t-2xl')
     expect(dialog).toHaveAttribute('aria-modal', 'true')
+
+    // Portaled out of the render tree to the top-level stacking context.
+    expect(container).toBeEmptyDOMElement()
+    expect(overlay.parentElement).toBe(document.body)
+  })
+
+  it('portals out of the footer so the fixed navbar cannot cover the Close button', () => {
+    const onClose = vi.fn()
+    const { container } = render(
+      <footer>
+        <LanguageCurrencyModal onClose={onClose} initialTab="language" />
+      </footer>,
+    )
+
+    const dialog = screen.getByRole('dialog')
+    const overlay = dialog.parentElement as HTMLElement
+    expect(container.contains(dialog)).toBe(false)
+    expect(overlay.parentElement).toBe(document.body)
+    // Above the fixed navbar (100), mobile menu (2201) and cookie banner (9500).
+    expect(overlay.className).toContain('z-[9600]')
+
+    // The language tab's Close button must be usable without switching tabs.
+    const close = within(dialog).getByRole('button', { name: 'Close' })
+    fireEvent.click(close)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the Close button available on both tabs', () => {
+    render(<LanguageCurrencyModal onClose={() => {}} />)
+    const dialog = screen.getByRole('dialog')
+
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Currency'))
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })
 
   it('closes on Escape', () => {
