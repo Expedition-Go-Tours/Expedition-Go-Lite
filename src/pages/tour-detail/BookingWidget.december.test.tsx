@@ -22,7 +22,11 @@ vi.mock('react-i18next', () => ({
 }))
 
 vi.mock('../../contexts/CurrencyContext', () => ({
-  useCurrency: () => ({ currency: { code: 'USD', symbol: '$' }, convertPrice: (n: number) => n }),
+  useCurrency: () => ({
+    currency: { code: 'USD', symbol: '$' },
+    convertPrice: (n: number) => n,
+    formatPrice: (n: number) => `$${Math.round(n)}`,
+  }),
 }))
 
 vi.mock('../../lib/perfProfile', () => ({ shouldIdlePrefetch: () => false }))
